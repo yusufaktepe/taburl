@@ -1,0 +1,9 @@
+{
+  "name": "com.current_tab_url",
+  "description": "Writes the active Chrome tab URL to /tmp/chrome-current-url",
+  "path": "/ABSOLUTE/PATH/TO/chrome-current-url",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://YOUR_EXTENSION_ID/"
+  ]
+}
