@@ -1,0 +1,9 @@
+{
+  "name": "com.taburl",
+  "description": "Writes the active browser tab URL to /tmp/taburl",
+  "path": "/ABSOLUTE/PATH/TO/taburl",
+  "type": "stdio",
+  "allowed_extensions": [
+    "{e037421a-609f-41c2-bcef-0d5910de6f79}"
+  ]
+}

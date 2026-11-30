@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Current Tab URL",
+  "name": "TabURL",
   "version": "1.0.0",
   "description": "Sends the active tab URL to a local Native Messaging host.",
   "permissions": [
@@ -8,7 +8,10 @@
     "nativeMessaging"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js"
+    ]
   },
   "icons": {
     "16": "icons/icon16.png",
@@ -22,5 +25,17 @@
       "32": "icons/icon32.png"
     }
   },
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAz0mvz6W7BnatVUyVu/VOD0m3xuk5jteA6/vE/jAdTiSNAnRP3dRr/cKDRCN2yAILCC5EVKfF7kypTenGy/pGx5su/8sSH7bC/OIyQxtih/dRfPyXQJCPgk34m/iAeAkXzwQU4EshQpg3yKzal23398VMTeDslgtXMdjuJ66jWkQHLoaWS5auOUrE+cYOLC/gXbCpBxRsuePSBqmgnW/nK1euceY/xAPsYI6jK/JSw/vUy2vJRTasjcwrk+Yawk1EHnja8SNAZLWCaYoFrBLNPCp7B90g00ysU4fCZjDPeROp9vOvQWPR6VT2mx/Gjs+B/Gd5mMiJTaTgjgukv4h8yQIDAQAB"
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAz0mvz6W7BnatVUyVu/VOD0m3xuk5jteA6/vE/jAdTiSNAnRP3dRr/cKDRCN2yAILCC5EVKfF7kypTenGy/pGx5su/8sSH7bC/OIyQxtih/dRfPyXQJCPgk34m/iAeAkXzwQU4EshQpg3yKzal23398VMTeDslgtXMdjuJ66jWkQHLoaWS5auOUrE+cYOLC/gXbCpBxRsuePSBqmgnW/nK1euceY/xAPsYI6jK/JSw/vUy2vJRTasjcwrk+Yawk1EHnja8SNAZLWCaYoFrBLNPCp7B90g00ysU4fCZjDPeROp9vOvQWPR6VT2mx/Gjs+B/Gd5mMiJTaTgjgukv4h8yQIDAQAB",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{e037421a-609f-41c2-bcef-0d5910de6f79}",
+      "strict_min_version": "121.0",
+      "update_url": "https://raw.githubusercontent.com/yusufaktepe/taburl/master/updates.json",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
 }

@@ -1,1 +1,6 @@
 /native-host/target/
+
+/web-ext-artifacts/
+/signed/
+/firefox-extension/
+/.amo-upload-uuid

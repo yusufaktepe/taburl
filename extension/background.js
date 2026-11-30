@@ -1,4 +1,4 @@
-const host = "com.current_tab_url";
+const host = "com.taburl";
 const port = chrome.runtime.connectNative(host);
 
 function sendActiveTabUrl() {

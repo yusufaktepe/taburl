@@ -4,12 +4,15 @@ set -eu
 
 Prefix=$HOME/.local
 Config=${XDG_CONFIG_HOME:-$HOME/.config}
+MozillaDir=$Config/mozilla
+[ -d "$MozillaDir" ] || MozillaDir=$HOME/.mozilla
 Build=1
 Uninstall=0
 Browsers=
-All='google-chrome chromium BraveSoftware/Brave-Browser vivaldi microsoft-edge'
-Name=com.current_tab_url.json
+All='google-chrome chromium BraveSoftware/Brave-Browser vivaldi microsoft-edge firefox'
+Name=com.taburl.json
 ID=dfdaochkjekjofhipdmedphgacfipand
+FirefoxID={e037421a-609f-41c2-bcef-0d5910de6f79}
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
@@ -24,12 +27,13 @@ while [ "$#" -gt 0 ]; do
         brave) Browsers="$Browsers BraveSoftware/Brave-Browser" ;;
         vivaldi) Browsers="$Browsers vivaldi" ;;
         edge|microsoft-edge) Browsers="$Browsers microsoft-edge" ;;
+        firefox) Browsers="$Browsers firefox" ;;
         all) Browsers=$All ;;
         -h|--help)
             cat <<EOF
 Usage: $0 [OPTIONS] [BROWSER ...]
 
-Browsers: chrome (default), chromium, brave, vivaldi, edge, all
+Browsers: chrome (default), chromium, brave, vivaldi, edge, firefox, all
 
 Options:
   --prefix DIR  Installation prefix (default: ~/.local)
@@ -48,7 +52,7 @@ EOF
 done
 
 Browsers=${Browsers:-google-chrome}
-Bin=${Prefix%/}/bin/chrome-current-url
+Bin=${Prefix%/}/bin/taburl
 
 [ "${Prefix#/}" != "$Prefix" ] || {
     echo "Prefix must be absolute" >&2
@@ -57,11 +61,21 @@ Bin=${Prefix%/}/bin/chrome-current-url
 
 if [ "$Uninstall" -eq 1 ]; then
     for Browser in $Browsers; do
-        rm -f "$Config/$Browser/NativeMessagingHosts/$Name"
+        Dir=$Config/$Browser/NativeMessagingHosts
+        if [ "$Browser" = firefox ]; then
+            rm -f "$Config/mozilla/native-messaging-hosts/$Name" "$HOME/.mozilla/native-messaging-hosts/$Name"
+        else
+            rm -f "$Dir/$Name"
+        fi
     done
 
     for Browser in $All; do
-        [ ! -f "$Config/$Browser/NativeMessagingHosts/$Name" ] || exit 0
+        Dir=$Config/$Browser/NativeMessagingHosts
+        if [ "$Browser" = firefox ]; then
+            [ ! -f "$Config/mozilla/native-messaging-hosts/$Name" ] || exit 0
+            Dir=$HOME/.mozilla/native-messaging-hosts
+        fi
+        [ ! -f "$Dir/$Name" ] || exit 0
     done
 
     rm -f "$Bin"
@@ -75,23 +89,27 @@ if [ "$Build" -eq 1 ]; then
 fi
 
 install -Dm755 \
-    "${CARGO_TARGET_DIR:-native-host/target}/release/chrome-current-url" \
+    "${CARGO_TARGET_DIR:-native-host/target}/release/taburl" \
     "$Bin"
 
 for Browser in $Browsers; do
     Dir=$Config/$Browser/NativeMessagingHosts
+    Allowed="\"allowed_origins\": [\"chrome-extension://$ID/\"]"
+    if [ "$Browser" = firefox ]; then
+        Dir=$MozillaDir/native-messaging-hosts
+        Allowed="\"allowed_extensions\": [\"$FirefoxID\"]"
+    fi
     mkdir -p "$Dir"
 
     cat > "$Dir/$Name" <<EOF
 {
-  "name": "com.current_tab_url",
-  "description": "Current Chrome tab URL",
+  "name": "com.taburl",
+  "description": "TabURL native messaging host",
   "path": "$Bin",
   "type": "stdio",
-  "allowed_origins": ["chrome-extension://$ID/"]
+  $Allowed
 }
 EOF
 
     printf 'Registered: %s\n' "$Browser"
 done
-

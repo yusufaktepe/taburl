@@ -2,7 +2,7 @@ use std::fs;
 use std::io::{self, Read, Write};
 use std::os::unix::fs::OpenOptionsExt;
 
-const URL_FILE: &str = "/tmp/chrome-current-url";
+const URL_FILE: &str = "/tmp/taburl";
 const MAX_MESSAGE_SIZE: usize = 1024 * 1024;
 
 fn write_url(url: &str) -> io::Result<()> {
@@ -72,4 +72,3 @@ fn main() -> io::Result<()> {
 
     Ok(())
 }
-

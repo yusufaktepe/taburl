@@ -1,18 +1,18 @@
-# Chrome Current Tab URL
+# TabURL
 
-A minimal Chrome Manifest V3 extension and Rust Native Messaging host that keep
-the URL of the active tab in `/tmp/chrome-current-url`.
+A minimal Manifest V3 browser extension and Rust Native Messaging host that keep
+the URL of the active tab in `/tmp/taburl`.
 
 The URL is updated when you:
 - activate another tab;
 - navigate the active tab to a new URL;
-- focus a different Chrome window.
+- focus a different browser window.
 
 No remote-debugging port, polling, popup, or toolbar click is required.
 
 ## Requirements
 
-- Google Chrome, Chromium, Brave, Vivaldi or Microsoft Edge on Linux (native packages)
+- Google Chrome, Chromium, Brave, Vivaldi, Microsoft Edge or Firefox (121+) on Linux (native packages)
 - Rust toolchain (`cargo` and `rustc`)
 - `serde_json` (downloaded by Cargo during the first build)
 
@@ -35,6 +35,7 @@ For other browsers:
 ./install.sh brave
 ./install.sh vivaldi
 ./install.sh edge
+./install.sh firefox
 ```
 
 Register multiple browsers with one build:
@@ -46,8 +47,7 @@ Register multiple browsers with one build:
 
 `all` creates registration directories for every listed browser, even if it is
 not installed. The default remains Google Chrome. The installer builds the Rust
-host once, installs it in `~/.local/bin`, and registers the same fixed extension
-ID for each selected browser. No extension ID argument or root access is needed
+host once, installs it in `~/.local/bin`, and registers the fixed extension ID for each selected browser. No extension ID argument or root access is needed
 for user-level registration.
 
 | Browser | Directory under `$XDG_CONFIG_HOME` (default `~/.config`) | Extensions page |
@@ -57,6 +57,7 @@ for user-level registration.
 | Brave | `BraveSoftware/Brave-Browser/NativeMessagingHosts` | `brave://extensions` |
 | Vivaldi | `vivaldi/NativeMessagingHosts` | `vivaldi://extensions` |
 | Edge | `microsoft-edge/NativeMessagingHosts` | `edge://extensions` |
+| Firefox | `mozilla/native-messaging-hosts` if `mozilla` exists; otherwise `~/.mozilla/native-messaging-hosts` | `about:debugging#/runtime/this-firefox` |
 
 #### Installer options
 
@@ -75,7 +76,7 @@ Options can be combined with multiple browser names.
 
 `--uninstall` removes the selected user-level manifests without building.
 The shared executable is removed only when no supported browser registration
-remains in the current configuration directory. Use the same `--prefix` and
+remains in the supported user-level configuration directories. Use the same `--prefix` and
 `XDG_CONFIG_HOME` as during installation. For example:
 
 ```sh
@@ -95,8 +96,8 @@ root. No root privileges are required for standard user-level registration.
 
 ```sh
 cargo build --release --manifest-path native-host/Cargo.toml
-install -Dm755 "${CARGO_TARGET_DIR:-native-host/target}/release/chrome-current-url" \
-    "$HOME/.local/bin/chrome-current-url"
+install -Dm755 "${CARGO_TARGET_DIR:-native-host/target}/release/taburl" \
+    "$HOME/.local/bin/taburl"
 ```
 
 #### Register the Native Messaging host
@@ -108,28 +109,28 @@ Config=${XDG_CONFIG_HOME:-$HOME/.config}
 Browser=BraveSoftware/Brave-Browser
 Dir="$Config/$Browser/NativeMessagingHosts"
 mkdir -p "$Dir"
-cp native-host/com.current_tab_url.json.example \
-    "$Dir/com.current_tab_url.json"
+cp native-host/com.taburl.json.example \
+    "$Dir/com.taburl.json"
 ```
 
 For Chrome, set `Browser=google-chrome`; for Chromium, `Browser=chromium`;
 for Vivaldi, `Browser=vivaldi`; and for Edge,
 `Browser=microsoft-edge`. Repeat registration for each browser you want to use.
 
-Open the copied `com.current_tab_url.json` in a text editor and replace
-`/ABSOLUTE/PATH/TO/chrome-current-url` with the absolute path printed by:
+Open the copied `com.taburl.json` in a text editor and replace
+`/ABSOLUTE/PATH/TO/taburl` with the absolute path printed by:
 
 ```sh
-realpath "$HOME/.local/bin/chrome-current-url"
+realpath "$HOME/.local/bin/taburl"
 ```
 
 For example, the completed manifest might look like this:
 
 ```json
 {
-  "name": "com.current_tab_url",
-  "description": "Current Chrome tab URL",
-  "path": "/home/your-user/.local/bin/chrome-current-url",
+  "name": "com.taburl",
+  "description": "TabURL native messaging host",
+  "path": "/home/your-user/.local/bin/taburl",
   "type": "stdio",
   "allowed_origins": [
     "chrome-extension://dfdaochkjekjofhipdmedphgacfipand/"
@@ -142,12 +143,29 @@ if necessary. Chrome does not expand `~` or `$HOME` or search `$PATH` in the
 manifest. Leave `allowed_origins` unchanged: the extension already has a fixed
 ID. Continue to step 2 after registration.
 
+#### Firefox registration
+
+```sh
+MozillaDir=${XDG_CONFIG_HOME:-$HOME/.config}/mozilla
+[ -d "$MozillaDir" ] || MozillaDir=$HOME/.mozilla
+Dir=$MozillaDir/native-messaging-hosts
+mkdir -p "$Dir"
+cp native-host/com.taburl.firefox.json.example \
+    "$Dir/com.taburl.json"
+```
+
+Replace the executable path in the copied manifest with its absolute path, as
+above. Firefox uses `allowed_extensions` with the fixed Gecko ID
+`{e037421a-609f-41c2-bcef-0d5910de6f79}` instead of `allowed_origins`.
+
 ### Nonstandard installations
 
 Sandboxed Flatpak/Snap packages and custom user-data directories may require
 additional configuration and are not covered by this installer.
 
 ## 2. Load the extension
+
+### Chromium-based browsers
 
 1. Open the extensions page for your browser (see table above).
 2. Enable **Developer mode**.
@@ -157,34 +175,48 @@ The public key in `manifest.json` fixes the extension ID to
 `dfdaochkjekjofhipdmedphgacfipand`. Keep that key unchanged in future releases.
 If upgrading from an earlier unpacked version, remove the old extension first.
 
-## 3. Restart the browser and test
+### Firefox
 
-Completely quit and restart the browser after registering the host. The extension
-will connect to the native host and update the file as tab activity changes.
+For permanent installation, download `taburl.xpi` from the repository's GitHub Releases, then open `about:addons` and choose **Install Add-on From File** from the gear menu. Register the native host first using `./install.sh firefox`.
+
+For development (temporary installation):
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on**.
+3. Select `extension/manifest.json`.
+
+Temporary add-ons are removed when Firefox exits. For permanent installation
+on standard Firefox releases, obtain a Mozilla-signed XPI (an unlisted AMO
+submission is sufficient). No signed XPI is included here.
+
+## 3. Test
+
+Load or reload the extension after registering the host. Do not restart Firefox
+if using a temporary add-on. The extension will connect to the native host and update the file as tab activity changes.
 
 Read the URL from a shell:
 
 ```sh
-cat /tmp/chrome-current-url
+cat /tmp/taburl
 ```
 
 Or assign it in Bash:
 
 ```bash
-URL=$(< /tmp/chrome-current-url)
+URL=$(< /tmp/taburl)
 printf '%s\n' "$URL"
 ```
 
 The file is created after the extension sends its first URL. It may not exist
-until Chrome has started and the extension has initialized.
+until the browser has started and the extension has initialized.
 
 ## How it works
 
 The extension uses `chrome.tabs.query()` with
-`{ active: true, lastFocusedWindow: true }` and sends the URL through Chrome
+`{ active: true, lastFocusedWindow: true }` and sends the URL through
 Native Messaging. The Rust host reads the Native Messaging length-prefixed
 JSON messages from standard input and writes changed URLs to
-`/tmp/chrome-current-url`.
+`/tmp/taburl`.
 
 The host does not print to standard output because that stream is reserved for
 the Native Messaging protocol. It does not poll. It reuses the message buffer, caches the last URL in memory,
@@ -196,7 +228,8 @@ If the output file is deleted, it is recreated on the next changed URL.
 
 - This is intended for a single active browser instance/profile. If multiple
   profiles or independent browser instances run concurrently, they can write to
-  the same `/tmp/chrome-current-url` file.
+  the same `/tmp/taburl` file.
 - `chrome://` and other restricted pages may not expose a URL in the same way
   as ordinary web pages.
 - `/tmp` is temporary and is normally cleared on reboot.
+
