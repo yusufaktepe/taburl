@@ -30,8 +30,8 @@ jobs:
           delete manifest.background.service_worker;
           fs.writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
           JS
-      - name: Validate
-        run: npx --yes web-ext@8 lint --source-dir firefox-extension
+      - name: Validate extension
+        run: npx --yes web-ext@8 lint --self-hosted --source-dir firefox-extension
       - name: Sign
         env:
           WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
