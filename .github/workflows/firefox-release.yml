@@ -19,16 +19,14 @@ jobs:
       - name: Prepare Firefox extension
         run: |
           cp -r extension firefox-extension
-          node <<'JS'
-          const fs = require('fs');
-          const path = 'firefox-extension/manifest.json';
-          const manifest = JSON.parse(fs.readFileSync(path));
-          const version = process.env.GITHUB_REF_NAME.slice(1);
-          if (manifest.version !== version) throw Error('Tag must match manifest version');
-          delete manifest.key;
-          delete manifest.background.service_worker;
-          fs.writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
-          JS
+          mv firefox-extension/manifest.json.firefox firefox-extension/manifest.json
+          Version=${GITHUB_REF_NAME#v}
+          for Manifest in extension/manifest.json firefox-extension/manifest.json; do
+            test "$(jq -r '.version' "$Manifest")" = "$Version" || {
+              echo "Tag must match both manifest versions" >&2
+              exit 1
+            }
+          done
       - name: Validate
         run: npx --yes web-ext@8 lint --self-hosted --source-dir firefox-extension
       - name: Sign
@@ -52,7 +50,7 @@ jobs:
       - name: Update Firefox update feed
         run: |
           Version=${GITHUB_REF_NAME#v}
-          ID=$(jq -r '.browser_specific_settings.gecko.id' extension/manifest.json)
+          ID=$(jq -r '.browser_specific_settings.gecko.id' extension/manifest.json.firefox)
 
           git fetch origin master
           git switch -C master FETCH_HEAD

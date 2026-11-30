@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "TabURL",
+  "version": "1.0.2",
+  "description": "Sends the active tab URL to a local Native Messaging host.",
+  "permissions": [
+    "tabs",
+    "nativeMessaging"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    }
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{e037421a-609f-41c2-bcef-0d5910de6f79}",
+      "strict_min_version": "121.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      },
+      "update_url": "https://raw.githubusercontent.com/yusufaktepe/taburl/master/updates.json"
+    }
+  }
+}

@@ -180,9 +180,15 @@ For permanent installation, download `taburl.xpi` from the repository's GitHub R
 
 For development (temporary installation):
 
-1. Open `about:debugging#/runtime/this-firefox`.
-2. Click **Load Temporary Add-on**.
-3. Select `extension/manifest.json`.
+1. Copy `extension` to a separate directory, such as `firefox-extension`.
+2. Replace the Chromium manifest with the supplied Firefox manifest:
+
+   ```sh
+   mv firefox-extension/manifest.json.firefox firefox-extension/manifest.json
+   ```
+3. Open `about:debugging#/runtime/this-firefox`.
+4. Click **Load Temporary Add-on**.
+5. Select `firefox-extension/manifest.json`.
 
 Temporary add-ons are removed when Firefox exits. For permanent installation
 on standard Firefox releases, obtain a Mozilla-signed XPI (an unlisted AMO
