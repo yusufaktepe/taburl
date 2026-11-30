@@ -12,84 +12,126 @@ No remote-debugging port, polling, popup, or toolbar click is required.
 
 ## Requirements
 
-- Chromium based browser on Linux
+- Google Chrome, Chromium, Brave, Vivaldi or Microsoft Edge on Linux (native packages)
 - Rust toolchain (`cargo` and `rustc`)
+- `serde_json` (downloaded by Cargo during the first build)
 
-## 1. Build the native host
+## 1. Install the native host
 
-From the repository root:
+Choose automatic or manual installation, then continue to step 2.
+
+### Automatic installation
+
+From the repository root, run:
+
+```sh
+./install.sh
+```
+
+For other browsers:
+
+```sh
+./install.sh chromium
+./install.sh brave
+./install.sh vivaldi
+./install.sh edge
+```
+
+Register multiple browsers with one build:
+
+```sh
+./install.sh brave vivaldi
+./install.sh all
+```
+
+`all` creates registration directories for every listed browser, even if it is
+not installed. The default remains Google Chrome. The installer builds the Rust
+host once, installs it in `~/.local/bin`, and registers the same fixed extension
+ID for each selected browser. No extension ID argument or root access is needed
+for user-level registration.
+
+| Browser | Directory under `$XDG_CONFIG_HOME` (default `~/.config`) | Extensions page |
+| --- | --- | --- |
+| Chrome | `google-chrome/NativeMessagingHosts` | `chrome://extensions` |
+| Chromium | `chromium/NativeMessagingHosts` | `chrome://extensions` |
+| Brave | `BraveSoftware/Brave-Browser/NativeMessagingHosts` | `brave://extensions` |
+| Vivaldi | `vivaldi/NativeMessagingHosts` | `vivaldi://extensions` |
+| Edge | `microsoft-edge/NativeMessagingHosts` | `edge://extensions` |
+
+### Manual installation
+
+If you prefer not to run `install.sh`, follow these steps from the repository
+root. No root privileges are required for standard user-level registration.
+
+#### Build and install the Rust executable
 
 ```sh
 cargo build --release --manifest-path native-host/Cargo.toml
-```
-
-Install the executable somewhere stable:
-
-```sh
-install -Dm755 native-host/target/release/chrome-current-url \
+install -Dm755 "${CARGO_TARGET_DIR:-native-host/target}/release/chrome-current-url" \
     "$HOME/.local/bin/chrome-current-url"
 ```
 
-The native messaging manifest must use the executable's absolute path.
+#### Register the Native Messaging host
 
-## 2. Load the extension
-
-1. Open `chrome://extensions`.
-2. Enable **Developer mode**.
-3. Choose **Load unpacked**.
-4. Select this repository's `extension/` directory.
-5. Copy the extension ID shown on its card.
-
-Keep the extension in the same directory. Its ID can change if you remove and
-reload it from a different location.
-
-## 3. Register the native messaging host
-
-For Google Chrome, create its native messaging host directory:
+Choose the browser directory from the table above. For example, for Brave:
 
 ```sh
-mkdir -p "$HOME/.config/google-chrome/NativeMessagingHosts"
-```
-
-For Chromium, use:
-
-```sh
-mkdir -p "$HOME/.config/chromium/NativeMessagingHosts"
-```
-
-Copy the example manifest to the appropriate directory. For Google Chrome:
-
-```sh
+Config=${XDG_CONFIG_HOME:-$HOME/.config}
+Browser=BraveSoftware/Brave-Browser
+Dir="$Config/$Browser/NativeMessagingHosts"
+mkdir -p "$Dir"
 cp native-host/com.current_tab_url.json.example \
-    "$HOME/.config/google-chrome/NativeMessagingHosts/com.current_tab_url.json"
+    "$Dir/com.current_tab_url.json"
 ```
 
-Edit `com.current_tab_url.json` and replace:
+For Chrome, set `Browser=google-chrome`; for Chromium, `Browser=chromium`;
+for Vivaldi, `Browser=vivaldi`; and for Edge,
+`Browser=microsoft-edge`. Repeat registration for each browser you want to use.
 
-- `/ABSOLUTE/PATH/TO/chrome-current-url` with the output of
-  `realpath "$HOME/.local/bin/chrome-current-url"`;
-- `YOUR_EXTENSION_ID` with the extension ID from `chrome://extensions`.
+Open the copied `com.current_tab_url.json` in a text editor and replace
+`/ABSOLUTE/PATH/TO/chrome-current-url` with the absolute path printed by:
 
-Example:
+```sh
+realpath "$HOME/.local/bin/chrome-current-url"
+```
+
+For example, the completed manifest might look like this:
 
 ```json
 {
   "name": "com.current_tab_url",
-  "description": "Writes the active Chrome tab URL to /tmp/chrome-current-url",
+  "description": "Current Chrome tab URL",
   "path": "/home/your-user/.local/bin/chrome-current-url",
   "type": "stdio",
   "allowed_origins": [
-    "chrome-extension://abcdefghijklmnopqrstuvwxyzabcdef/"
+    "chrome-extension://dfdaochkjekjofhipdmedphgacfipand/"
   ]
 }
 ```
 
-The `path` must be an absolute path. Chrome does not expand `~`, `$HOME`, or
-search `$PATH` for this executable.
+Use your actual absolute executable path, escaping any special JSON characters
+if necessary. Chrome does not expand `~` or `$HOME` or search `$PATH` in the
+manifest. Leave `allowed_origins` unchanged: the extension already has a fixed
+ID. Continue to step 2 after registration.
 
-## 4. Restart Chrome and test
+### Nonstandard installations
 
-Completely quit and restart Chrome after registering the host. The extension
+Sandboxed Flatpak/Snap packages and custom user-data directories may require
+additional configuration and are not covered by this installer.
+
+## 2. Load the extension
+
+1. Open the extensions page for your browser (see table above).
+2. Enable **Developer mode**.
+3. Choose **Load unpacked** and select the repository's `extension/` directory.
+
+The public key in `manifest.json` fixes the extension ID to
+`dfdaochkjekjofhipdmedphgacfipand`. Keep that key unchanged in future releases.
+If upgrading from an earlier unpacked version, remove the old extension first.
+
+## 3. Restart the browser and test
+
+Completely quit and restart the browser after registering the host. The extension
 will connect to the native host and update the file as tab activity changes.
 
 Read the URL from a shell:
@@ -117,12 +159,15 @@ JSON messages from standard input and writes changed URLs to
 `/tmp/chrome-current-url`.
 
 The host does not print to standard output because that stream is reserved for
-the Native Messaging protocol. It does not poll or keep a separate cache.
+the Native Messaging protocol. It does not poll. It reuses the message buffer, caches the last URL in memory,
+limits incoming messages to 1 MiB, and atomically replaces the output file
+with permissions `0600`. Release builds prioritize binary size.
+If the output file is deleted, it is recreated on the next changed URL.
 
 ## Notes
 
-- This is intended for a single active Chrome instance/profile. If multiple
-  profiles or independent Chrome instances run concurrently, they can write to
+- This is intended for a single active browser instance/profile. If multiple
+  profiles or independent browser instances run concurrently, they can write to
   the same `/tmp/chrome-current-url` file.
 - `chrome://` and other restricted pages may not expose a URL in the same way
   as ordinary web pages.

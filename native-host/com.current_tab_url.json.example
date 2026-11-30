@@ -4,6 +4,6 @@
   "path": "/ABSOLUTE/PATH/TO/chrome-current-url",
   "type": "stdio",
   "allowed_origins": [
-    "chrome-extension://YOUR_EXTENSION_ID/"
+    "chrome-extension://dfdaochkjekjofhipdmedphgacfipand/"
   ]
 }
