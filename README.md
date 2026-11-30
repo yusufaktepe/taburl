@@ -57,7 +57,7 @@ for user-level registration.
 | Brave | `BraveSoftware/Brave-Browser/NativeMessagingHosts` | `brave://extensions` |
 | Vivaldi | `vivaldi/NativeMessagingHosts` | `vivaldi://extensions` |
 | Edge | `microsoft-edge/NativeMessagingHosts` | `edge://extensions` |
-| Firefox | `mozilla/native-messaging-hosts` if `mozilla` exists; otherwise `~/.mozilla/native-messaging-hosts` | `about:debugging#/runtime/this-firefox` |
+| Firefox | `~/.mozilla/native-messaging-hosts` | `about:debugging#/runtime/this-firefox` |
 
 #### Installer options
 
@@ -146,8 +146,7 @@ ID. Continue to step 2 after registration.
 #### Firefox registration
 
 ```sh
-MozillaDir=${XDG_CONFIG_HOME:-$HOME/.config}/mozilla
-[ -d "$MozillaDir" ] || MozillaDir=$HOME/.mozilla
+MozillaDir=$HOME/.mozilla
 Dir=$MozillaDir/native-messaging-hosts
 mkdir -p "$Dir"
 cp native-host/com.taburl.firefox.json.example \

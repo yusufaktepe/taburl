@@ -4,8 +4,7 @@ set -eu
 
 Prefix=$HOME/.local
 Config=${XDG_CONFIG_HOME:-$HOME/.config}
-MozillaDir=$Config/mozilla
-[ -d "$MozillaDir" ] || MozillaDir=$HOME/.mozilla
+MozillaDir=$HOME/.mozilla
 Build=1
 Uninstall=0
 Browsers=

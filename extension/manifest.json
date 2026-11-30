@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TabURL",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Sends the active tab URL to a local Native Messaging host.",
   "permissions": [
     "tabs",
@@ -30,12 +30,12 @@
     "gecko": {
       "id": "{e037421a-609f-41c2-bcef-0d5910de6f79}",
       "strict_min_version": "121.0",
-      "update_url": "https://raw.githubusercontent.com/yusufaktepe/taburl/master/updates.json",
       "data_collection_permissions": {
         "required": [
           "none"
         ]
-      }
+      },
+      "update_url": "https://raw.githubusercontent.com/yusufaktepe/taburl/master/updates.json"
     }
   }
 }
