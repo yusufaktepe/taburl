@@ -58,6 +58,34 @@ for user-level registration.
 | Vivaldi | `vivaldi/NativeMessagingHosts` | `vivaldi://extensions` |
 | Edge | `microsoft-edge/NativeMessagingHosts` | `edge://extensions` |
 
+#### Installer options
+
+```sh
+./install.sh --help
+./install.sh --prefix "$HOME/.local" brave
+./install.sh --no-build chromium
+./install.sh --uninstall brave
+./install.sh --uninstall all
+```
+
+`--prefix DIR` installs the executable in `DIR/bin`; use an absolute path.
+`--no-build` skips Cargo and requires an existing release executable (in
+`native-host/target/release`, or under `CARGO_TARGET_DIR` if set).
+Options can be combined with multiple browser names.
+
+`--uninstall` removes the selected user-level manifests without building.
+The shared executable is removed only when no supported browser registration
+remains in the current configuration directory. Use the same `--prefix` and
+`XDG_CONFIG_HOME` as during installation. For example:
+
+```sh
+./install.sh --prefix "$HOME/custom" --uninstall all
+```
+
+The default browser is Chrome, including for uninstallation. Remove the
+unpacked extension separately through each browser's extensions page.
+The installer does not delete the URL cache or build artifacts.
+
 ### Manual installation
 
 If you prefer not to run `install.sh`, follow these steps from the repository
